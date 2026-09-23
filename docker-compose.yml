@@ -1,0 +1,21 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: cbc-school-saas-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: cbc
+      POSTGRES_PASSWORD: cbc_dev_password
+      POSTGRES_DB: cbc_school_saas
+    ports:
+      - "5432:5432"
+    volumes:
+      - cbc_school_saas_db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cbc -d cbc_school_saas"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  cbc_school_saas_db_data:

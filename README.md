@@ -1,5 +1,17 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Database
+
+Local PostgreSQL runs via Docker Compose:
+
+```bash
+docker compose up -d
+cp .env.example .env   # if you don't already have one
+npx prisma migrate deploy
+```
+
+This starts Postgres with the credentials baked into `docker-compose.yml` (dev-only, not real secrets), applies all committed migrations, and gets you a database matching what `prisma/schema.prisma` describes. Since migrations are checked into `prisma/migrations`, this sequence reproducibly recreates the schema on any machine with no manual data migration required.
+
 ## Getting Started
 
 First, run the development server:
