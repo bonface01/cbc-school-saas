@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  SCHOOL_ADMIN
+  TEACHER
+  HOD
+}
+
+enum GradeBand {
+  LOWER_PRIMARY
+  UPPER_PRIMARY
+  JUNIOR_SCHOOL
+  SENIOR_SCHOOL
+}
+
+enum Term {
+  TERM_1
+  TERM_2
+  TERM_3
+}
+
+// Tenant root. Every other tenant-scoped model carries a direct schoolId
+// FK (even where a parent relation would imply it) so row-level isolation
+// never depends on a join.
+model School {
+  id        String   @id @default(cuid())
+  name      String
+  subdomain String   @unique
+  createdAt DateTime @default(now())
+
+  users    User[]
+  classes  Class[]
+  streams  Stream[]
+  students Student[]
+  subjects Subject[]
+  exams    Exam[]
+  scores   Score[]
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  password  String
+  name      String
+  role      Role
+  // Nullable only for SUPER_ADMIN, who is not tied to a single school.
+  schoolId  String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+
+  @@index([schoolId])
+}
+
+model Class {
+  id        String    @id @default(cuid())
+  name      String
+  gradeBand GradeBand
+  schoolId  String
+  createdAt DateTime  @default(now())
+
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  streams  Stream[]
+  students Student[]
+  exams    Exam[]
+
+  @@index([schoolId])
+}
+
+model Stream {
+  id        String   @id @default(cuid())
+  name      String
+  classId   String
+  schoolId  String
+  createdAt DateTime @default(now())
+
+  class    Class     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  students Student[]
+
+  @@index([schoolId])
+  @@index([classId])
+}
+
+model Student {
+  id              String    @id @default(cuid())
+  name            String
+  admissionNumber String
+  gradeBand       GradeBand
+  schoolId        String
+  classId         String
+  streamId        String
+  createdAt       DateTime  @default(now())
+
+  school  School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class   Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
+  stream  Stream   @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  scores  Score[]
+
+  @@unique([schoolId, admissionNumber])
+  @@index([schoolId])
+  @@index([classId])
+  @@index([streamId])
+}
+
+model Subject {
+  id        String    @id @default(cuid())
+  name      String
+  // Subject lists differ by grade band, so subjects are scoped by band
+  // rather than tied to one specific Class.
+  gradeBand GradeBand
+  schoolId  String
+  createdAt DateTime  @default(now())
+
+  school School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  scores Score[]
+
+  @@index([schoolId])
+  @@index([gradeBand])
+}
+
+model Exam {
+  id           String   @id @default(cuid())
+  name         String
+  term         Term
+  academicYear Int
+  schoolId     String
+  classId      String
+  createdAt    DateTime @default(now())
+
+  school School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  scores Score[]
+
+  @@index([schoolId])
+  @@index([classId])
+}
+
+model Score {
+  id    String @id @default(cuid())
+  score Float
+
+  // Placeholder — grading/competency-level computation lands in a later
+  // phase once CBC grading logic per GradeBand is implemented.
+  competencyLevel String?
+
+  schoolId  String
+  studentId String
+  subjectId String
+  examId    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  student Student @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  exam    Exam    @relation(fields: [examId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, examId])
+  @@index([schoolId])
+  @@index([studentId])
+  @@index([subjectId])
+  @@index([examId])
+}
