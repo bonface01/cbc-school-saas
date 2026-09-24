@@ -93,10 +93,11 @@ export async function GET(request: Request) {
   const url = new URL(request.url);
   const classId = url.searchParams.get("classId");
   const streamId = url.searchParams.get("streamId");
+  const includeInactive = url.searchParams.get("includeInactive") === "true";
 
   const where: Prisma.StudentWhereInput = {
     schoolId: context.schoolId,
-    isActive: true,
+    ...(includeInactive ? {} : { isActive: true }),
   };
 
   if (classId !== null) where.classId = classId;
