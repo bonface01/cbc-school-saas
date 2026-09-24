@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolContext } from "@/lib/auth/require-school-context";
 import { requireRole } from "@/lib/auth/rbac";
-import { isNonEmptyString, isValidGradeBand } from "@/lib/validation";
+import { isNonEmptyString } from "@/lib/validation";
 import { resolveClassAndStream } from "@/lib/students/resolve-class-stream";
 
 interface CreateStudentBody {
@@ -11,7 +11,6 @@ interface CreateStudentBody {
   admissionNumber?: string;
   classId?: string;
   streamId?: string;
-  gradeBand?: string;
 }
 
 export async function POST(request: Request) {
@@ -29,7 +28,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { name, admissionNumber, classId, streamId, gradeBand } = body;
+  const { name, admissionNumber, classId, streamId } = body;
 
   if (!isNonEmptyString(name)) {
     return NextResponse.json({ error: "name is required" }, { status: 400 });
@@ -49,16 +48,6 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!isValidGradeBand(gradeBand)) {
-    return NextResponse.json(
-      {
-        error:
-          "gradeBand must be one of LOWER_PRIMARY, UPPER_PRIMARY, JUNIOR_SCHOOL, SENIOR_SCHOOL",
-      },
-      { status: 400 }
-    );
-  }
-
   const resolved = await resolveClassAndStream(context.schoolId, classId, streamId);
   if (!resolved.ok) {
     return NextResponse.json({ error: resolved.error }, { status: 400 });
@@ -69,14 +58,18 @@ export async function POST(request: Request) {
       data: {
         name,
         admissionNumber,
-        gradeBand,
         schoolId: context.schoolId,
         classId: resolved.classId,
         streamId: resolved.streamId,
       },
     });
 
-    return NextResponse.json({ student }, { status: 201 });
+    // gradeBand is never stored on Student — it's always the enrolled
+    // class's gradeBand, which resolveClassAndStream already fetched.
+    return NextResponse.json(
+      { student: { ...student, gradeBand: resolved.gradeBand } },
+      { status: 201 }
+    );
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -111,8 +104,14 @@ export async function GET(request: Request) {
 
   const students = await prisma.student.findMany({
     where,
+    include: { class: { select: { gradeBand: true } } },
     orderBy: { createdAt: "asc" },
   });
 
-  return NextResponse.json({ students });
+  const shaped = students.map(({ class: studentClass, ...student }) => ({
+    ...student,
+    gradeBand: studentClass.gradeBand,
+  }));
+
+  return NextResponse.json({ students: shaped });
 }

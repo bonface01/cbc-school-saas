@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolContext } from "@/lib/auth/require-school-context";
 import { requireRole } from "@/lib/auth/rbac";
-import { isNonEmptyString, isValidGradeBand } from "@/lib/validation";
+import { isNonEmptyString } from "@/lib/validation";
 import { resolveClassAndStream } from "@/lib/students/resolve-class-stream";
 
 interface UpdateStudentBody {
@@ -11,7 +11,17 @@ interface UpdateStudentBody {
   admissionNumber?: string;
   classId?: string;
   streamId?: string;
-  gradeBand?: string;
+}
+
+const withClassGradeBand = {
+  class: { select: { gradeBand: true } },
+} satisfies Prisma.StudentInclude;
+
+function shapeStudent<T extends { class: { gradeBand: string } }>(
+  student: T
+): Omit<T, "class"> & { gradeBand: string } {
+  const { class: studentClass, ...rest } = student;
+  return { ...rest, gradeBand: studentClass.gradeBand };
 }
 
 export async function GET(
@@ -26,13 +36,14 @@ export async function GET(
 
   const student = await prisma.student.findFirst({
     where: { id, schoolId: context.schoolId },
+    include: withClassGradeBand,
   });
 
   if (!student) {
     return NextResponse.json({ error: "Student not found" }, { status: 404 });
   }
 
-  return NextResponse.json({ student });
+  return NextResponse.json({ student: shapeStudent(student) });
 }
 
 export async function PATCH(
@@ -63,7 +74,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
 
-  const { name, admissionNumber, classId, streamId, gradeBand } = body;
+  const { name, admissionNumber, classId, streamId } = body;
 
   if (name !== undefined && !isNonEmptyString(name)) {
     return NextResponse.json(
@@ -75,16 +86,6 @@ export async function PATCH(
   if (admissionNumber !== undefined && !isNonEmptyString(admissionNumber)) {
     return NextResponse.json(
       { error: "admissionNumber must be a non-empty string" },
-      { status: 400 }
-    );
-  }
-
-  if (gradeBand !== undefined && !isValidGradeBand(gradeBand)) {
-    return NextResponse.json(
-      {
-        error:
-          "gradeBand must be one of LOWER_PRIMARY, UPPER_PRIMARY, JUNIOR_SCHOOL, SENIOR_SCHOOL",
-      },
       { status: 400 }
     );
   }
@@ -123,13 +124,16 @@ export async function PATCH(
       data: {
         ...(name !== undefined ? { name } : {}),
         ...(admissionNumber !== undefined ? { admissionNumber } : {}),
-        ...(gradeBand !== undefined ? { gradeBand } : {}),
         ...(resolvedClassId !== undefined ? { classId: resolvedClassId } : {}),
         ...(resolvedStreamId !== undefined ? { streamId: resolvedStreamId } : {}),
       },
+      // gradeBand is derived fresh from the (possibly just-changed)
+      // class on every read — there's no stored value that can go
+      // stale after a class move.
+      include: withClassGradeBand,
     });
 
-    return NextResponse.json({ student: updated });
+    return NextResponse.json({ student: shapeStudent(updated) });
   } catch (error) {
     if (
       error instanceof Prisma.PrismaClientKnownRequestError &&
@@ -171,7 +175,8 @@ export async function DELETE(
   const student = await prisma.student.update({
     where: { id },
     data: { isActive: false },
+    include: withClassGradeBand,
   });
 
-  return NextResponse.json({ success: true, student });
+  return NextResponse.json({ success: true, student: shapeStudent(student) });
 }

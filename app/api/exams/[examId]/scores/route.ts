@@ -88,7 +88,12 @@ export async function POST(
     );
   }
 
-  if (subject.gradeBand !== student.gradeBand) {
+  // Use the exam's class gradeBand, not a per-student value — student is
+  // already confirmed to be enrolled in exam.classId above, so this is
+  // guaranteed to be the student's actual current gradeBand and can
+  // never be stale (there's no denormalized gradeBand on Student to
+  // drift out of sync in the first place).
+  if (subject.gradeBand !== exam.class.gradeBand) {
     return NextResponse.json(
       { error: "subject is not valid for this student's gradeBand" },
       { status: 400 }

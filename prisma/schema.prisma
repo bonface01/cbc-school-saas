@@ -102,7 +102,11 @@ model Student {
   id              String    @id @default(cuid())
   name            String
   admissionNumber String
-  gradeBand       GradeBand
+  // No gradeBand field here on purpose — it used to be independently
+  // settable and could drift out of sync with the class the student is
+  // actually enrolled in (e.g. after a PATCH move to a different
+  // class). The authoritative value is always class.gradeBand; read it
+  // via the class relation instead of duplicating it here.
   schoolId        String
   classId         String
   streamId        String

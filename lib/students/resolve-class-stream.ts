@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/prisma";
+import type { GradeBand } from "@prisma/client";
 
 type ResolveResult =
-  | { ok: true; classId: string; streamId: string }
+  | { ok: true; classId: string; streamId: string; gradeBand: GradeBand }
   | { ok: false; error: string };
 
 /**
@@ -34,5 +35,10 @@ export async function resolveClassAndStream(
     return { ok: false, error: "streamId does not belong to the given classId" };
   }
 
-  return { ok: true, classId: schoolClass.id, streamId: stream.id };
+  return {
+    ok: true,
+    classId: schoolClass.id,
+    streamId: stream.id,
+    gradeBand: schoolClass.gradeBand,
+  };
 }
