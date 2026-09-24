@@ -36,13 +36,14 @@ model School {
   subdomain String   @unique
   createdAt DateTime @default(now())
 
-  users    User[]
-  classes  Class[]
-  streams  Stream[]
-  students Student[]
-  subjects Subject[]
-  exams    Exam[]
-  scores   Score[]
+  users              User[]
+  classes            Class[]
+  streams            Stream[]
+  students           Student[]
+  subjects           Subject[]
+  exams              Exam[]
+  scores             Score[]
+  teacherAssignments TeacherAssignment[]
 }
 
 model User {
@@ -56,7 +57,8 @@ model User {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  school School? @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  school             School?             @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  teacherAssignments TeacherAssignment[]
 
   @@index([schoolId])
 }
@@ -68,10 +70,11 @@ model Class {
   schoolId  String
   createdAt DateTime  @default(now())
 
-  school   School    @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  streams  Stream[]
-  students Student[]
-  exams    Exam[]
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  streams            Stream[]
+  students           Student[]
+  exams              Exam[]
+  teacherAssignments TeacherAssignment[]
 
   @@index([schoolId])
 }
@@ -99,12 +102,16 @@ model Student {
   schoolId        String
   classId         String
   streamId        String
+  // Soft-delete flag. Hard-deleting a student would cascade-delete their
+  // Score history, which a school needs to keep for reporting even after
+  // the student leaves, so DELETE /api/students/[id] flips this instead.
+  isActive        Boolean   @default(true)
   createdAt       DateTime  @default(now())
 
-  school  School   @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  class   Class    @relation(fields: [classId], references: [id], onDelete: Cascade)
-  stream  Stream   @relation(fields: [streamId], references: [id], onDelete: Cascade)
-  scores  Score[]
+  school School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  class  Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+  stream Stream  @relation(fields: [streamId], references: [id], onDelete: Cascade)
+  scores Score[]
 
   @@unique([schoolId, admissionNumber])
   @@index([schoolId])
@@ -121,8 +128,9 @@ model Subject {
   schoolId  String
   createdAt DateTime  @default(now())
 
-  school School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
-  scores Score[]
+  school             School              @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  scores             Score[]
+  teacherAssignments TeacherAssignment[]
 
   @@index([schoolId])
   @@index([gradeBand])
@@ -170,4 +178,24 @@ model Score {
   @@index([studentId])
   @@index([subjectId])
   @@index([examId])
+}
+
+model TeacherAssignment {
+  id        String   @id @default(cuid())
+  schoolId  String
+  userId    String
+  subjectId String
+  classId   String
+  createdAt DateTime @default(now())
+
+  school  School  @relation(fields: [schoolId], references: [id], onDelete: Cascade)
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  subject Subject @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  class   Class   @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, subjectId, classId])
+  @@index([schoolId])
+  @@index([userId])
+  @@index([subjectId])
+  @@index([classId])
 }
