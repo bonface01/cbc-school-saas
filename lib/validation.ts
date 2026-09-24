@@ -1,4 +1,4 @@
-import { GradeBand } from "@prisma/client";
+import { GradeBand, Term } from "@prisma/client";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -14,5 +14,11 @@ export function isValidGradeBand(value: unknown): value is GradeBand {
   return (
     typeof value === "string" &&
     (Object.values(GradeBand) as string[]).includes(value)
+  );
+}
+
+export function isValidTerm(value: unknown): value is Term {
+  return (
+    typeof value === "string" && (Object.values(Term) as string[]).includes(value)
   );
 }
