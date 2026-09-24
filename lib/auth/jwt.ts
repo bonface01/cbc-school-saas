@@ -7,6 +7,9 @@ export interface AuthTokenPayload {
   role: Role;
 }
 
+export const AUTH_COOKIE_NAME = "auth_token";
+export const AUTH_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 7; // 7 days
+
 function getSecret(): string {
   const secret = process.env.JWT_SECRET;
 
@@ -18,7 +21,7 @@ function getSecret(): string {
 }
 
 export function signAuthToken(payload: AuthTokenPayload): string {
-  return jwt.sign(payload, getSecret(), { expiresIn: "7d" });
+  return jwt.sign(payload, getSecret(), { expiresIn: AUTH_TOKEN_TTL_SECONDS });
 }
 
 export function verifyAuthToken(token: string): AuthTokenPayload | null {
