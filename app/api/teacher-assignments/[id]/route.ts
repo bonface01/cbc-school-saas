@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolContext } from "@/lib/auth/require-school-context";
+import { requireRole } from "@/lib/auth/rbac";
 
 export async function DELETE(
   request: Request,
@@ -9,6 +10,9 @@ export async function DELETE(
   const auth = requireSchoolContext(request);
   if ("response" in auth) return auth.response;
   const { context } = auth;
+
+  const denied = requireRole(context, ["SCHOOL_ADMIN", "HOD"]);
+  if (denied) return denied;
 
   const { id } = await params;
 

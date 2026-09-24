@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { requireSchoolContext } from "@/lib/auth/require-school-context";
+import { requireRole } from "@/lib/auth/rbac";
 import { isNonEmptyString, isValidGradeBand } from "@/lib/validation";
 import { resolveClassAndStream } from "@/lib/students/resolve-class-stream";
 
@@ -17,6 +18,9 @@ export async function POST(request: Request) {
   const auth = requireSchoolContext(request);
   if ("response" in auth) return auth.response;
   const { context } = auth;
+
+  const denied = requireRole(context, ["SCHOOL_ADMIN", "HOD"]);
+  if (denied) return denied;
 
   let body: CreateStudentBody;
   try {
