@@ -37,7 +37,9 @@ export async function POST(request: Request) {
 
   const passwordValid = await verifyPassword(password, user.password);
 
-  if (!passwordValid) {
+  // Deliberately the same generic message as a bad password, so a login
+  // attempt can't be used to probe whether an account was deactivated.
+  if (!passwordValid || !user.isActive) {
     return NextResponse.json(
       { error: "Invalid email or password" },
       { status: 401 }
