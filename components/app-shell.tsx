@@ -2,41 +2,19 @@
 
 import * as React from "react";
 import { useRouter } from "next/navigation";
-import type { Role } from "@prisma/client";
 
 import { SidebarNav } from "@/components/sidebar-nav";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Button } from "@/components/ui/button";
-
-interface Me {
-  id: string;
-  name: string;
-  email: string;
-  role: Role;
-  schoolId: string | null;
-  schoolName: string | null;
-}
+import { useMe } from "@/hooks/use-me";
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
-  const [me, setMe] = React.useState<Me | null>(null);
+  const { data: me, isError } = useMe();
 
   React.useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/me")
-      .then((res) => (res.ok ? res.json() : Promise.reject()))
-      .then((data) => {
-        if (!cancelled) setMe(data);
-      })
-      .catch(() => {
-        if (!cancelled) router.push("/login");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
+    if (isError) router.push("/login");
+  }, [isError, router]);
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -54,7 +32,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="flex flex-1 flex-col">
         <header className="flex h-14 items-center justify-between border-b px-6">
           <div className="text-sm text-muted-foreground">
-            {me?.schoolName ?? " "}
+            {me?.schoolName ?? " "}
           </div>
 
           <div className="flex items-center gap-4">

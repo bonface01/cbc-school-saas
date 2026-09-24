@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { AUTH_COOKIE_NAME } from "@/lib/auth/jwt";
 import { getSessionFromToken } from "@/lib/auth/get-session";
 import { AppShell } from "@/components/app-shell";
+import { QueryProvider } from "@/components/query-provider";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
@@ -14,5 +15,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     redirect("/login");
   }
 
-  return <AppShell>{children}</AppShell>;
+  return (
+    <QueryProvider>
+      <AppShell>{children}</AppShell>
+    </QueryProvider>
+  );
 }
