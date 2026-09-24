@@ -54,6 +54,10 @@ model User {
   role      Role
   // Nullable only for SUPER_ADMIN, who is not tied to a single school.
   schoolId  String?
+  // Deactivation flag (mirrors Student.isActive): DELETE /api/users/[id]
+  // flips this instead of removing the row, and the login endpoint
+  // refuses deactivated accounts.
+  isActive  Boolean  @default(true)
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
