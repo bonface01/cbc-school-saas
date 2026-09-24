@@ -54,8 +54,19 @@ export async function GET(request: Request) {
 
   const classes = await prisma.class.findMany({
     where: { schoolId: context.schoolId },
+    include: {
+      _count: {
+        select: { streams: true, students: { where: { isActive: true } } },
+      },
+    },
     orderBy: { createdAt: "asc" },
   });
 
-  return NextResponse.json({ classes });
+  const shaped = classes.map(({ _count, ...schoolClass }) => ({
+    ...schoolClass,
+    streamCount: _count.streams,
+    studentCount: _count.students,
+  }));
+
+  return NextResponse.json({ classes: shaped });
 }
