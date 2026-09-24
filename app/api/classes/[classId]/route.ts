@@ -10,13 +10,13 @@ interface UpdateClassBody {
 
 export async function PATCH(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ classId: string }> }
 ) {
   const auth = requireSchoolContext(request);
   if ("response" in auth) return auth.response;
   const { context } = auth;
 
-  const { id } = await params;
+  const { classId: id } = await params;
 
   const existing = await prisma.class.findFirst({
     where: { id, schoolId: context.schoolId },
@@ -65,13 +65,13 @@ export async function PATCH(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: Promise<{ id: string }> }
+  { params }: { params: Promise<{ classId: string }> }
 ) {
   const auth = requireSchoolContext(request);
   if ("response" in auth) return auth.response;
   const { context } = auth;
 
-  const { id } = await params;
+  const { classId: id } = await params;
 
   const existing = await prisma.class.findFirst({
     where: { id, schoolId: context.schoolId },
