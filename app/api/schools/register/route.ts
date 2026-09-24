@@ -2,9 +2,9 @@ import { NextResponse } from "next/server";
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { hashPassword } from "@/lib/auth/password";
+import { isValidEmail } from "@/lib/validation";
 
 const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])?$/;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 interface RegisterSchoolBody {
   schoolName?: string;
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (!EMAIL_PATTERN.test(adminEmail)) {
+  if (!isValidEmail(adminEmail)) {
     return NextResponse.json({ error: "adminEmail is not a valid email address" }, { status: 400 });
   }
 
