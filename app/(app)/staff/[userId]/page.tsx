@@ -61,11 +61,6 @@ export default function StaffAssignmentsPage() {
     return map;
   }, [classes]);
 
-  const subjectNameById = React.useMemo(() => {
-    const map = new Map<string, string>();
-    subjectsForClass?.forEach((s) => map.set(s.id, s.name));
-    return map;
-  }, [subjectsForClass]);
 
   const assignedSubjectIdsForClass = React.useMemo(
     () =>
