@@ -3,8 +3,17 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  // Used by PrismaClient at runtime — point this at your provider's
+  // pooled connection string (e.g. Neon's `-pooler` endpoint) in
+  // production, since serverless functions open many short-lived
+  // connections that a small Postgres connection limit can't absorb
+  // directly.
+  url       = env("DATABASE_URL")
+  // Used only by `prisma migrate` / `db push` — these need a direct,
+  // non-pooled connection because they rely on session-level features
+  // (e.g. advisory locks) that transaction-mode poolers don't support.
+  directUrl = env("DIRECT_URL")
 }
 
 enum Role {
