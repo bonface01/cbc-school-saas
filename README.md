@@ -1,5 +1,7 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+<!-- Deployment trigger: nudges Vercel's GitHub integration to build the current tip of main. -->
+
 ## Database
 
 Local PostgreSQL runs via Docker Compose:
