@@ -1,6 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { apiFetch } from "@/lib/api/fetch";
 
@@ -11,6 +11,50 @@ export interface TeacherAssignment {
   subjectId: string;
   classId: string;
   createdAt: string;
+}
+
+const TEACHER_ASSIGNMENTS_BASE_KEY = "teacher-assignments";
+
+/**
+ * All assignments (any class) for one teacher — powers the /staff/[userId]
+ * assignment management screen.
+ */
+export function useTeacherAssignmentsForTeacher(teacherId: string | null) {
+  return useQuery({
+    queryKey: [TEACHER_ASSIGNMENTS_BASE_KEY, teacherId ?? ""],
+    queryFn: () =>
+      apiFetch<{ teacherAssignments: TeacherAssignment[] }>(
+        `/api/teacher-assignments?teacherId=${teacherId}`
+      ).then((r) => r.teacherAssignments),
+    enabled: !!teacherId,
+  });
+}
+
+export function useCreateTeacherAssignment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: { userId: string; subjectId: string; classId: string }) =>
+      apiFetch<{ teacherAssignment: TeacherAssignment }>("/api/teacher-assignments", {
+        method: "POST",
+        body: JSON.stringify(data),
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [TEACHER_ASSIGNMENTS_BASE_KEY] }),
+  });
+}
+
+export function useDeleteTeacherAssignment() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (id: string) =>
+      apiFetch<{ success: true }>(`/api/teacher-assignments/${id}`, {
+        method: "DELETE",
+      }),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: [TEACHER_ASSIGNMENTS_BASE_KEY] }),
+  });
 }
 
 /**
@@ -25,7 +69,7 @@ export function useTeacherAssignmentsForClass(
   classId: string | null
 ) {
   return useQuery({
-    queryKey: ["teacher-assignments", teacherId ?? "", classId ?? ""],
+    queryKey: [TEACHER_ASSIGNMENTS_BASE_KEY, teacherId ?? "", classId ?? ""],
     queryFn: () => {
       const params = new URLSearchParams();
       if (teacherId) params.set("teacherId", teacherId);
