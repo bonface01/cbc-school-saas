@@ -110,11 +110,14 @@ export async function GET(request: Request) {
   const denied = requireRole(context, ["SCHOOL_ADMIN", "HOD"]);
   if (denied) return denied;
 
+  const url = new URL(request.url);
+  const includeInactive = url.searchParams.get("includeInactive") === "true";
+
   const users = await prisma.user.findMany({
     where: {
       schoolId: context.schoolId,
       role: { in: STAFF_ROLES as unknown as StaffRole[] },
-      isActive: true,
+      ...(includeInactive ? {} : { isActive: true }),
     },
     select: userSelect,
     orderBy: { createdAt: "asc" },
