@@ -1,47 +1,43 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
+
+import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useMe } from "@/hooks/use-me";
+import { useSchoolOverview, useTeacherOverview } from "@/hooks/use-dashboard";
 
-interface SchoolOverview {
-  totalStudents: number;
-  totalClasses: number;
-  totalStaff: number;
-  academicYear: number;
-  examsThisYear: number;
-}
+function SchoolOverviewDashboard() {
+  const { data, isLoading, isError } = useSchoolOverview();
 
-export default function DashboardPage() {
-  const [data, setData] = React.useState<SchoolOverview | null>(null);
-  const [error, setError] = React.useState<string | null>(null);
-
-  React.useEffect(() => {
-    let cancelled = false;
-
-    fetch("/api/dashboard/school-overview")
-      .then(async (res) => {
-        const body = await res.json();
-        if (!res.ok) throw new Error(body.error ?? "Failed to load dashboard");
-        return body as SchoolOverview;
-      })
-      .then((body) => {
-        if (!cancelled) setData(body);
-      })
-      .catch((e: Error) => {
-        if (!cancelled) setError(e.message);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (error) {
-    return <p className="text-destructive">{error}</p>;
+  if (isLoading) {
+    return (
+      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+        <Skeleton className="h-28 w-full" />
+      </div>
+    );
   }
 
-  if (!data) {
-    return <p className="text-muted-foreground">Loading...</p>;
+  if (isError || !data) {
+    return (
+      <Alert variant="destructive" className="mt-6">
+        <AlertDescription>Failed to load dashboard.</AlertDescription>
+      </Alert>
+    );
   }
 
   const stats = [
@@ -52,22 +48,108 @@ export default function DashboardPage() {
   ];
 
   return (
+    <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {stats.map((stat) => (
+        <Card key={stat.label}>
+          <CardHeader>
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              {stat.label}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-3xl font-bold">{stat.value}</p>
+          </CardContent>
+        </Card>
+      ))}
+    </div>
+  );
+}
+
+function TeacherDashboard() {
+  const { data: assignments, isLoading, isError } = useTeacherOverview();
+
+  if (isLoading) {
+    return (
+      <div className="mt-6 flex flex-col gap-2">
+        <Skeleton className="h-10 w-full" />
+        <Skeleton className="h-10 w-full" />
+      </div>
+    );
+  }
+
+  if (isError || !assignments) {
+    return (
+      <Alert variant="destructive" className="mt-6">
+        <AlertDescription>Failed to load dashboard.</AlertDescription>
+      </Alert>
+    );
+  }
+
+  return (
+    <div className="mt-6">
+      <h2 className="text-lg font-semibold">My Classes &amp; Subjects</h2>
+      <p className="text-sm text-muted-foreground">
+        Pending scoring counts exams you haven&apos;t submitted scores for yet
+        (or haven&apos;t finished submitting for every student).
+      </p>
+
+      <div className="mt-4">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Class</TableHead>
+              <TableHead>Subject</TableHead>
+              <TableHead>Pending Scoring</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {assignments.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={3} className="text-muted-foreground">
+                  You have no class/subject assignments yet.
+                </TableCell>
+              </TableRow>
+            )}
+
+            {assignments.map((assignment) => (
+              <TableRow key={assignment.id}>
+                <TableCell className="font-medium">{assignment.className}</TableCell>
+                <TableCell>{assignment.subjectName}</TableCell>
+                <TableCell>
+                  {!assignment.isGradedBand ? (
+                    <span className="text-sm text-muted-foreground">
+                      Scoring not available
+                    </span>
+                  ) : assignment.pendingExamCount > 0 ? (
+                    <Badge variant="destructive">
+                      {assignment.pendingExamCount} exam
+                      {assignment.pendingExamCount === 1 ? "" : "s"}
+                    </Badge>
+                  ) : (
+                    <Badge variant="secondary">All caught up</Badge>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+
+      <p className="mt-4 text-sm text-muted-foreground">
+        Head to <Link href="/exams" className="underline">Exams</Link> to enter scores.
+      </p>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const { data: me, isLoading: meLoading } = useMe();
+
+  return (
     <div>
       <h1 className="text-2xl font-bold">Dashboard</h1>
-      <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <Card key={stat.label}>
-            <CardHeader>
-              <CardTitle className="text-sm font-medium text-muted-foreground">
-                {stat.label}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-3xl font-bold">{stat.value}</p>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+      {meLoading && <Skeleton className="mt-6 h-28 w-full" />}
+      {me?.role === "TEACHER" ? <TeacherDashboard /> : me && <SchoolOverviewDashboard />}
     </div>
   );
 }
